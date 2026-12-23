@@ -2,7 +2,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import { api } from "./api.js";
-import "./App.css";
+import "./app.css";
 
 // ==================================================
 // CONFIGURATION
