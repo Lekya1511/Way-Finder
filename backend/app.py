@@ -729,7 +729,7 @@ def init_db():
         seed_database(connection)
 
         # Automatically populate missing images.
-        populate_destination_images(connection)
+        #populate_destination_images(connection)
 
     finally:
         connection.close()
