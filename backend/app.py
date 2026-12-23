@@ -44,7 +44,17 @@ app.config["SECRET_KEY"] = os.getenv(
     "development-only-change-me"
 )
 
-CORS(app)
+CORS(
+    app,
+    resources={
+        r"/api/*": {
+            "origins": os.getenv(
+                "FRONTEND_ORIGIN",
+                "https://lekya1511.github.io"
+            )
+        }
+    }
+)
 
 
 # =====================================================
