@@ -25,6 +25,8 @@ jobs:
         run: npm ci
       - name: Build React app
         working-directory: frontend
+        env:
+          VITE_API_URL: https://way-finder.ethiodeploy.app
         run: npm run build
       - name: Upload website
         uses: actions/upload-pages-artifact@v3
