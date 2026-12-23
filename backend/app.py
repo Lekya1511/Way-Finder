@@ -6,7 +6,7 @@ import sqlite3
 import urllib.request
 
 from concurrent.futures import ThreadPoolExecutor
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlparse, unquote
 from decimal import Decimal
 from functools import wraps
 
@@ -30,7 +30,11 @@ load_dotenv(os.path.join(BASE_DIR, ".env"))
 # SQLite is the default database.
 # Set DB_ENGINE=mysql in .env to use MySQL.
 
-DB_ENGINE = os.getenv("DB_ENGINE", "sqlite").lower()
+DB_ENGINE = (
+    "mysql"
+    if os.getenv("DATABASE_URL")
+    else os.getenv("DB_ENGINE", "sqlite")
+).lower()
 
 SQLITE_PATH = os.getenv(
     "DATABASE",
@@ -129,7 +133,6 @@ def connect_db():
         )
 
         conn.row_factory = sqlite3.Row
-
         conn.execute("PRAGMA foreign_keys = ON")
 
         return DB(conn, "sqlite")
@@ -148,18 +151,41 @@ def connect_db():
             "PyMySQL is missing. Run: pip install pymysql"
         ) from exc
 
-    conn = pymysql.connect(
-        host=os.getenv("DB_HOST", "localhost"),
-        port=int(os.getenv("DB_PORT", "3306")),
-        user=os.getenv("DB_USER", "root"),
-        password=os.getenv("DB_PASSWORD", ""),
-        database=os.getenv("DB_NAME", "wayfinder_db"),
-        charset="utf8mb4",
-        cursorclass=DictCursor,
-        autocommit=False
-    )
+    database_url = os.getenv("DATABASE_URL")
+
+    if database_url:
+        parsed = urlparse(database_url)
+
+        if parsed.scheme not in ("mysql", "mysql+pymysql"):
+            raise RuntimeError("Unsupported DATABASE_URL scheme.")
+
+        conn = pymysql.connect(
+            host=parsed.hostname,
+            port=parsed.port or 3306,
+            user=unquote(parsed.username or ""),
+            password=unquote(parsed.password or ""),
+            database=unquote(parsed.path.lstrip("/")),
+            charset="utf8mb4",
+            cursorclass=DictCursor,
+            autocommit=False,
+            connect_timeout=15
+        )
+
+    else:
+        conn = pymysql.connect(
+            host=os.getenv("DB_HOST", "localhost"),
+            port=int(os.getenv("DB_PORT", "3306")),
+            user=os.getenv("DB_USER", "root"),
+            password=os.getenv("DB_PASSWORD", ""),
+            database=os.getenv("DB_NAME", "wayfinder_db"),
+            charset="utf8mb4",
+            cursorclass=DictCursor,
+            autocommit=False,
+            connect_timeout=15
+        )
 
     return DB(conn, "mysql")
+
 
 
 def db():
